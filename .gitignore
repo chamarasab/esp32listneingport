@@ -1,0 +1,14 @@
+# Python virtual environment
+.venv/
+__pycache__/
+*.pyc
+
+# Arduino build cache
+build/
+*.elf
+*.bin
+*.hex
+*.map
+
+# macOS
+.DS_Store
