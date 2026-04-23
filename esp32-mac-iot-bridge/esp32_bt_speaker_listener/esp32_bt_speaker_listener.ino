@@ -80,6 +80,39 @@ void playNotifyChime() {
   Serial.println("[BEEP] Notify chime started");
 }
 
+void playSuccessChime() {
+  const size_t maxSamples = PCM_BUFFER_BYTES / sizeof(int16_t);
+  size_t toneSamples = ((size_t)7350 * 480) / 1000;  // ~480 ms total
+  if (toneSamples > maxSamples) toneSamples = maxSamples;
+  if (toneSamples < 32) toneSamples = 32;
+
+  for (size_t i = 0; i < toneSamples; i++) {
+    float t = (float)i / 7350.0f;
+    float hz;
+    if (i < toneSamples / 3) {
+      hz = 784.0f;
+    } else if (i < (2 * toneSamples) / 3) {
+      hz = 988.0f;
+    } else {
+      hz = 1318.5f;
+    }
+    float env = 1.0f;
+    if (i > (toneSamples * 8) / 10) {
+      size_t fadeLen = toneSamples - (toneSamples * 8) / 10;
+      size_t fadePos = i - (toneSamples * 8) / 10;
+      env = 1.0f - ((float)fadePos / (float)fadeLen);
+    }
+    float s = sinf(2.0f * PI * hz * t) * env;
+    pcmBuffer[i] = (int16_t)(s * 13000.0f);
+  }
+
+  pcmSamples = toneSamples;
+  pcmPos = 0;
+  upsamplePhase = 0;
+  playing = true;
+  Serial.println("[BEEP] Success chime started");
+}
+
 void playTransactionFailedChime() {
   const size_t maxSamples = PCM_BUFFER_BYTES / sizeof(int16_t);
   size_t toneSamples = ((size_t)7350 * 420) / 1000;  // ~420 ms total
@@ -202,9 +235,16 @@ AlertType classifyAlert(const String& message, const String& status) {
     (all.indexOf("retry") >= 0) ||
     (s == "408") || (s == "429");
 
+  bool hasSuccess =
+    (all.indexOf("success") >= 0) ||
+    (all.indexOf("approved") >= 0) ||
+    (all.indexOf("complete") >= 0) ||
+    (s == "200") || (s == "ok") || (s == "success");
+
   if (hasConnectionFail) return ALERT_CONNECTION_FAILED;
   if (hasTransactionFail) return ALERT_TRANSACTION_FAILED;
   if (hasWarning) return ALERT_WARNING;
+  if (hasSuccess) return ALERT_SUCCESS;
   return ALERT_SUCCESS;
 }
 
@@ -393,6 +433,8 @@ void loop() {
       playTransactionFailedChime();
     } else if (alert == ALERT_WARNING) {
       playWarningChime();
+    } else if (alert == ALERT_SUCCESS) {
+      playSuccessChime();
     } else {
       playNotifyChime();
     }

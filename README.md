@@ -1,5 +1,11 @@
 # ESP32 Endpoint Listener + Sender (Test Setup)
 
+## Real-World Use Case
+
+Case used for: in a bank branch, when a QR payment happened, the branch teller needed to verify whether the transaction is success / failed / connection failed.
+
+Now the system includes a dedicated tone for success messages as well, so tellers can identify the state by sound without checking the screen every time.
+
 This sample provides two programs:
 
 1. `esp32_receiver_display.ino` (Program 2)
